@@ -1,42 +1,21 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.13-slim-bookworm AS builder
-
-COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
-COPY --from=rust:1-slim-bookworm /usr/local/cargo /usr/local/cargo
-COPY --from=rust:1-slim-bookworm /usr/local/rustup /usr/local/rustup
-
-ENV RUSTUP_HOME=/usr/local/rustup \
-    CARGO_HOME=/usr/local/cargo \
-    PATH="/usr/local/cargo/bin:$PATH" \
-    UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=never
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    ca-certificates \
-    git \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-
-COPY pyproject.toml uv.lock ./
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/local/cargo/git \
-    uv sync --locked --no-dev
-
-
-FROM python:3.13-slim-bookworm AS runtime
+FROM python:3.13-slim-bookworm
 
 RUN groupadd --system --gid 1001 app \
     && useradd --system --uid 1001 --gid app --home-dir /app --no-create-home app
 
 WORKDIR /app
 
-COPY --from=builder --chown=app:app /app/.venv /app/.venv
+RUN --mount=from=ghcr.io/astral-sh/uv:0.13.10,source=/uv,target=/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    uv sync --locked --no-dev --no-install-project --no-build
+
 COPY --chown=app:app main.py ./
 
 ENV PATH="/app/.venv/bin:$PATH" \

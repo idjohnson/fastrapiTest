@@ -3,12 +3,9 @@ name = "fastrapi-app"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
-    "fastrapi",
+    "fastrapi>=0.4.0",
     "starlette>=1.10.0",
 ]
 
 [tool.uv]
 package = false
-
-[tool.uv.sources]
-fastrapi = { git = "https://github.com/ppmpreetham/fastrapi.git", rev = "7c1ad3b7b7163751831d7245515d0a4d1be1f469" }
